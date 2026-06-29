@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Assay — Two Games on Data Quality</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1218; --panel:#161D29; --panel2:#1E2736; --line:#2A3545;
+    --parchment:#ECE6D6; --parchment-ink:#2A2620; --parchment-line:#C9C0AB;
+    --brass:#D7A23B; --jade:#5BB89A; --clay:#D8694A;
+    --text:#E7EBF1; --muted:#93A0B2;
+    --shadow:0 24px 60px -28px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:
+      radial-gradient(1200px 700px at 80% -10%, #1a2436 0%, transparent 55%),
+      radial-gradient(900px 600px at -10% 110%, #18202e 0%, transparent 50%),
+      var(--ink);
+    color:var(--text);
+    font-family:'IBM Plex Sans',system-ui,sans-serif;
+    line-height:1.55; min-height:100vh;
+    padding:clamp(16px,4vw,48px);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  .mono{font-family:'IBM Plex Mono',monospace}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--brass); margin-bottom:18px;
+  }
+  h1{
+    font-family:'Fraunces',serif; font-weight:500;
+    font-size:clamp(34px,8vw,60px); line-height:1.02; letter-spacing:-.015em;
+  }
+  h1 em{font-style:italic; color:var(--brass)}
+  .lede{color:var(--muted); font-size:clamp(15px,2.4vw,18px); margin-top:18px; max-width:54ch}
+  .credit{color:var(--muted); font-size:13px; margin-top:22px; font-family:'IBM Plex Mono',monospace}
+  .credit a{color:var(--muted)}
+
+  /* screens */
+  .screen{display:none; animation:rise .45s cubic-bezier(.2,.7,.2,1)}
+  .screen.active{display:block}
+  @keyframes rise{from{opacity:0; transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  /* home cards */
+  .menu{display:grid; gap:16px; margin-top:40px}
+  .gamecard{
+    text-align:left; cursor:pointer; color:inherit;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line); border-radius:16px; padding:24px;
+    display:grid; grid-template-columns:auto 1fr; gap:20px; align-items:center;
+    transition:border-color .2s, transform .2s, box-shadow .2s; box-shadow:var(--shadow);
+  }
+  .gamecard:hover{border-color:var(--brass); transform:translateY(-3px)}
+  .gamecard:focus-visible{outline:2px solid var(--brass); outline-offset:3px}
+  .gicon{width:54px;height:54px;flex:none}
+  .gamecard h2{font-family:'Fraunces',serif; font-weight:500; font-size:23px; letter-spacing:-.01em}
+  .gamecard p{color:var(--muted); font-size:14px; margin-top:5px}
+  .gtag{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--brass); margin-bottom:8px}
+
+  /* generic UI */
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:26px}
+  .back{
+    background:none;border:1px solid var(--line);color:var(--muted);cursor:pointer;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.08em;
+    padding:8px 14px;border-radius:99px;transition:.2s
+  }
+  .back:hover{border-color:var(--brass);color:var(--text)}
+  .back:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+  .progress{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:.06em}
+  .scorepill{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--brass);border:1px solid var(--line);border-radius:99px;padding:6px 12px}
+
+  .stage-title{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(22px,4vw,30px);letter-spacing:-.01em;margin-bottom:6px}
+  .stage-sub{color:var(--muted);font-size:14px;margin-bottom:22px}
+
+  /* sample card (G1) */
+  .sample{
+    background:var(--parchment); color:var(--parchment-ink);
+    border-radius:14px; padding:22px 22px 20px; position:relative; box-shadow:var(--shadow);
+    margin-bottom:22px;
+  }
+  .sample .tab{
+    position:absolute; top:-11px; left:20px; background:var(--parchment-ink); color:var(--parchment);
+    font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.2em; text-transform:uppercase;
+    padding:4px 10px; border-radius:5px;
+  }
+  .sample .sname{font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:.1em; color:#8a7d63; text-transform:uppercase; margin:6px 0 12px}
+  .sample .sbody{font-family:'IBM Plex Mono',monospace; font-size:14.5px; line-height:1.6; color:#332f27}
+
+  /* use-case prompt */
+  .usecase{
+    background:var(--panel2); border:1px solid var(--line); border-left:3px solid var(--brass);
+    border-radius:10px; padding:16px 18px; margin-bottom:20px;
+  }
+  .usecase .label{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--brass); margin-bottom:6px}
+  .usecase .q{font-size:16px; line-height:1.5}
+
+  .choices{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px}
+  .choice{
+    cursor:pointer; padding:18px 14px; border-radius:12px; border:1px solid var(--line);
+    background:var(--panel); color:var(--text); font-family:'IBM Plex Sans',sans-serif;
+    font-size:15px; font-weight:500; transition:.18s; text-align:center;
+  }
+  .choice .ck{display:block; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.12em; color:var(--muted); margin-top:4px; font-weight:400}
+  .choice:hover:not(:disabled){border-color:var(--brass); transform:translateY(-2px)}
+  .choice:focus-visible{outline:2px solid var(--brass); outline-offset:2px}
+  .choice:disabled{cursor:default; opacity:.55}
+  .choice.high.picked{border-color:var(--jade); background:rgba(91,184,154,.12); opacity:1}
+  .choice.low.picked{border-color:var(--clay); background:rgba(216,105,74,.12); opacity:1}
+  .choice.high.truth{border-color:var(--jade); box-shadow:0 0 0 1px var(--jade)}
+  .choice.low.truth{border-color:var(--clay); box-shadow:0 0 0 1px var(--clay)}
+
+  /* verdict reveal */
+  .reveal{
+    border-radius:12px; padding:18px; margin-bottom:18px; display:none;
+    border:1px solid var(--line); background:var(--panel);
+  }
+  .reveal.show{display:block; animation:rise .35s}
+  .reveal .vhead{display:flex; align-items:center; gap:10px; margin-bottom:8px}
+  .reveal .badge{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.12em; text-transform:uppercase; padding:4px 9px; border-radius:6px; font-weight:600}
+  .badge.hit{background:rgba(91,184,154,.16); color:var(--jade)}
+  .badge.miss{background:rgba(216,105,74,.16); color:var(--clay)}
+  .reveal .verdict{font-family:'Fraunces',serif; font-size:17px}
+  .reveal .why{color:var(--muted); font-size:14.5px; margin-top:8px}
+
+  /* sample flip summary */
+  .flip{
+    background:linear-gradient(180deg,rgba(215,162,59,.10),transparent);
+    border:1px solid rgba(215,162,59,.3); border-radius:12px; padding:18px; margin-bottom:18px;
+  }
+  .flip .ft{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--brass); margin-bottom:8px}
+  .flip p{font-size:15px; color:var(--text)}
+  .flip strong{color:var(--brass); font-weight:600}
+
+  /* ladder (G2) */
+  .g2grid{display:grid; grid-template-columns:150px 1fr; gap:24px; align-items:start}
+  @media(max-width:560px){.g2grid{grid-template-columns:1fr; gap:18px}}
+  .ladder{display:flex; flex-direction:column-reverse; gap:8px; position:sticky; top:18px}
+  @media(max-width:560px){.ladder{flex-direction:column; position:static}}
+  .rung{
+    border:1px solid var(--line); border-radius:10px; padding:11px 12px; background:var(--panel);
+    transition:.25s; cursor:pointer; color:var(--text); text-align:left; width:100%; font-family:inherit;
+  }
+  .rung:hover:not(:disabled){border-color:var(--brass)}
+  .rung:focus-visible{outline:2px solid var(--brass); outline-offset:2px}
+  .rung:disabled{cursor:default}
+  .rung .rn{font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:.1em}
+  .rung .rname{font-size:13px; font-weight:600; margin-top:2px; line-height:1.2}
+  .rung.lit{border-color:var(--brass); background:rgba(215,162,59,.14); box-shadow:0 0 0 1px var(--brass)}
+  .rung.correct{border-color:var(--jade); background:rgba(91,184,154,.16); box-shadow:0 0 0 1px var(--jade)}
+  .rung.wrong{border-color:var(--clay); background:rgba(216,105,74,.16); box-shadow:0 0 0 1px var(--clay)}
+
+  .vignette{
+    background:var(--panel2); border:1px solid var(--line); border-radius:12px;
+    padding:20px; font-size:16.5px; line-height:1.55; margin-bottom:18px; box-shadow:var(--shadow);
+  }
+  .vignette .vk{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--brass); margin-bottom:10px}
+  .hint{color:var(--muted); font-size:13px; margin:-6px 0 16px}
+
+  .next{
+    margin-top:6px; width:100%; cursor:pointer; border:none; border-radius:12px;
+    background:var(--brass); color:#15110a; font-family:'IBM Plex Sans',sans-serif;
+    font-weight:600; font-size:15px; padding:15px; transition:.2s; display:none;
+  }
+  .next.show{display:block}
+  .next:hover{filter:brightness(1.06)}
+  .next:focus-visible{outline:2px solid var(--text); outline-offset:2px}
+
+  /* end screen */
+  .endcard{text-align:center; padding:30px 20px}
+  .bigscore{font-family:'Fraunces',serif; font-size:64px; color:var(--brass); line-height:1}
+  .bigscore span{font-size:28px; color:var(--muted)}
+  .takeaway{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:20px; margin:24px 0; text-align:left}
+  .takeaway p{font-size:15px; color:var(--text)}
+  .takeaway p+p{margin-top:12px}
+  .takeaway .tk{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--brass); margin-bottom:10px}
+  .btnrow{display:flex; gap:12px; justify-content:center; flex-wrap:wrap}
+  .ghost{
+    cursor:pointer; border:1px solid var(--line); background:none; color:var(--text);
+    font-family:'IBM Plex Sans',sans-serif; font-weight:500; font-size:14px; padding:13px 22px; border-radius:99px; transition:.2s;
+  }
+  .ghost:hover{border-color:var(--brass)}
+  .ghost:focus-visible{outline:2px solid var(--brass); outline-offset:2px}
+
+  /* ---- Game 3: scrutiny budget ---- */
+  .brief{
+    background:var(--panel2); border:1px solid var(--line); border-radius:12px;
+    padding:18px 20px; margin-bottom:16px; box-shadow:var(--shadow);
+  }
+  .brief .row{display:grid; grid-template-columns:88px 1fr; gap:14px; padding:9px 0; align-items:baseline}
+  .brief .row+.row{border-top:1px solid var(--line)}
+  .brief .rlab{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--brass)}
+  .brief .rval{font-size:15px; line-height:1.5}
+  .brief .rval .src{font-family:'IBM Plex Mono',monospace; font-size:13.5px; color:var(--text)}
+
+  .budgetbar{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:12px 16px; margin-bottom:14px;
+  }
+  .budgetbar .blab{font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+  .budgetbar .bval{font-family:'Fraunces',serif; font-size:24px}
+  .budgetbar .bval.zero{color:var(--jade)}
+  .budgetbar .bval.over{color:var(--clay)}
+
+  .alloc{display:grid; gap:10px; margin-bottom:16px}
+  .arow{
+    background:var(--panel); border:1px solid var(--line); border-radius:11px;
+    padding:13px 14px; display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center;
+  }
+  .arow .ainfo .an{font-size:14.5px; font-weight:600}
+  .arow .ainfo .as{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--muted); letter-spacing:.04em}
+  .arow .actl{display:flex; align-items:center; gap:10px}
+  .stp{
+    width:38px;height:38px;border-radius:9px;border:1px solid var(--line); background:var(--panel2);
+    color:var(--text); font-size:20px; cursor:pointer; line-height:1; transition:.15s; flex:none;
+  }
+  .stp:hover:not(:disabled){border-color:var(--brass)}
+  .stp:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+  .stp:disabled{opacity:.3; cursor:default}
+  .aval{font-family:'Fraunces',serif; font-size:22px; min-width:26px; text-align:center}
+  .gauge{height:5px;border-radius:99px;background:var(--line);margin-top:9px;overflow:hidden}
+  .gauge>span{display:block;height:100%;background:var(--brass);border-radius:99px;transition:width .25s}
+
+  .commit{
+    width:100%; cursor:pointer; border:none; border-radius:12px; background:var(--brass);
+    color:#15110a; font-family:'IBM Plex Sans',sans-serif; font-weight:600; font-size:15px;
+    padding:15px; transition:.2s;
+  }
+  .commit:hover:not(:disabled){filter:brightness(1.06)}
+  .commit:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  .commit:disabled{opacity:.4; cursor:default}
+
+  /* reveal: allocation vs reference */
+  .cmp{display:grid; gap:9px; margin:6px 0 14px}
+  .cmprow .cl{display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px}
+  .cmprow .cl .nm{color:var(--text)}
+  .cmprow .cl .nums{font-family:'IBM Plex Mono',monospace; color:var(--muted)}
+  .track{height:8px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
+  .track .you{position:absolute;top:0;left:0;height:100%;background:var(--text);opacity:.55;border-radius:99px}
+  .track .ref{position:absolute;top:0;left:0;height:100%;background:var(--brass);border-radius:99px;mix-blend-mode:screen}
+  .note{font-size:14px; color:var(--muted); padding:10px 0; border-top:1px solid var(--line)}
+  .note b{color:var(--text); font-weight:600}
+  .note.good b{color:var(--jade)}
+  .note.bad b{color:var(--clay)}
+
+  /* ---- Game 4: the conversation ---- */
+  .maximcard{
+    background:linear-gradient(180deg,rgba(216,105,74,.10),transparent);
+    border:1px solid rgba(216,105,74,.32); border-left:3px solid var(--clay);
+    border-radius:12px; padding:18px 20px; margin-bottom:18px;
+  }
+  .maximcard .mk{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--clay); margin-bottom:8px}
+  .maximcard .mq{font-family:'Fraunces',serif; font-style:italic; font-size:20px; line-height:1.3; color:var(--text)}
+  .movelist{display:grid; gap:11px; margin-bottom:18px}
+  .move{
+    cursor:pointer; text-align:left; width:100%; color:var(--text);
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:15px 16px; font-family:'IBM Plex Sans',sans-serif; transition:.18s;
+  }
+  .move .ml{font-size:15px; font-weight:600; margin-bottom:3px}
+  .move .md{font-size:13.5px; color:var(--muted); line-height:1.45}
+  .move:hover:not(:disabled){border-color:var(--brass); transform:translateY(-2px)}
+  .move:focus-visible{outline:2px solid var(--brass); outline-offset:2px}
+  .move:disabled{cursor:default}
+  .move.chosen{opacity:1}
+  .move.best{border-color:var(--jade); box-shadow:0 0 0 1px var(--jade); background:rgba(91,184,154,.10)}
+  .move.dim{opacity:.45}
+  .move.badpick{border-color:var(--clay); box-shadow:0 0 0 1px var(--clay); opacity:1}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= HOME ================= -->
+  <section id="home" class="screen active">
+    <div class="eyebrow">The Assay · four games on data quality</div>
+    <h1>Data has no <em>innate</em> quality.</h1>
+    <p class="lede">Quality isn't a property the data carries around. It's emergent — conditional entirely on what you're trying to do. These two games make you feel that, rather than just nod at it.</p>
+    <div class="menu">
+      <button class="gamecard" onclick="startGame('g1')">
+        <svg class="gicon" viewBox="0 0 54 54" fill="none">
+          <rect x="4" y="14" width="46" height="26" rx="4" stroke="#D7A23B" stroke-width="2"/>
+          <path d="M27 40 L27 14" stroke="#D7A23B" stroke-width="2" stroke-dasharray="3 4"/>
+          <circle cx="16" cy="27" r="4" fill="#5BB89A"/>
+          <circle cx="38" cy="27" r="4" fill="#D8694A"/>
+        </svg>
+        <div>
+          <div class="gtag">Game 1 · quality is emergent</div>
+          <h2>Same Sample, Different Verdict</h2>
+          <p>One dataset. Several jobs. You'll grade it high quality and low quality — without the data changing at all.</p>
+        </div>
+      </button>
+      <button class="gamecard" onclick="startGame('g2')">
+        <svg class="gicon" viewBox="0 0 54 54" fill="none">
+          <line x1="16" y1="6" x2="16" y2="48" stroke="#D7A23B" stroke-width="2"/>
+          <line x1="38" y1="6" x2="38" y2="48" stroke="#D7A23B" stroke-width="2"/>
+          <line x1="16" y1="40" x2="38" y2="40" stroke="#5BB89A" stroke-width="2"/>
+          <line x1="16" y1="29" x2="38" y2="29" stroke="#D7A23B" stroke-width="2"/>
+          <line x1="16" y1="18" x2="38" y2="18" stroke="#D7A23B" stroke-width="2"/>
+        </svg>
+        <div>
+          <div class="gtag">Game 2 · the four levels</div>
+          <h2>Climb the Ladder</h2>
+          <p>Granular, aggregate, fitness, business outcome. Read the symptom, name the rung. Most disputes are just level confusion.</p>
+        </div>
+      </button>
+      <button class="gamecard" onclick="startGame('g3')">
+        <svg class="gicon" viewBox="0 0 54 54" fill="none">
+          <rect x="6" y="10" width="42" height="6" rx="2" fill="#5BB89A"/>
+          <rect x="6" y="22" width="30" height="6" rx="2" fill="#D7A23B"/>
+          <rect x="6" y="34" width="22" height="6" rx="2" fill="#D7A23B"/>
+          <rect x="6" y="44" width="12" height="4" rx="2" fill="#D8694A"/>
+        </svg>
+        <div>
+          <div class="gtag">Game 3 · scrutiny is scarce</div>
+          <h2>The Scrutiny Budget</h2>
+          <p>Fixed days, four rungs, one decision. Where you spend depends on how much you trust the source and how reversible the call is.</p>
+        </div>
+      </button>
+      <button class="gamecard" onclick="startGame('g4')">
+        <svg class="gicon" viewBox="0 0 54 54" fill="none">
+          <path d="M7 12 h26 a4 4 0 0 1 4 4 v9 a4 4 0 0 1 -4 4 h-13 l-8 6 v-6 a4 4 0 0 1 -5 -4 v-9 a4 4 0 0 1 4 -4 z" stroke="#D7A23B" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="15" cy="20" r="1.7" fill="#5BB89A"/>
+          <circle cx="22" cy="20" r="1.7" fill="#5BB89A"/>
+          <circle cx="29" cy="20" r="1.7" fill="#5BB89A"/>
+        </svg>
+        <div>
+          <div class="gtag">Game 4 · data → decisions</div>
+          <h2>The Conversation</h2>
+          <p>You're finance, sitting with sales. A cleaner dashboard won't help. Turn the number into a decision someone actually acts on.</p>
+        </div>
+      </button>
+    </div>
+    <p class="credit">Built on essays by Abraham Thomas (Pivotal) and Paul Stansik. For Rebecca.</p>
+  </section>
+
+  <!-- ================= GAME 1 ================= -->
+  <section id="g1" class="screen">
+    <div class="topbar">
+      <button class="back" onclick="goHome()">← Menu</button>
+      <span class="progress" id="g1prog"></span>
+      <span class="scorepill" id="g1score">0 read correctly</span>
+    </div>
+    <div id="g1body"></div>
+  </section>
+
+  <!-- ================= GAME 2 ================= -->
+  <section id="g2" class="screen">
+    <div class="topbar">
+      <button class="back" onclick="goHome()">← Menu</button>
+      <span class="progress" id="g2prog"></span>
+      <span class="scorepill" id="g2score">0 correct</span>
+    </div>
+    <div id="g2body"></div>
+  </section>
+
+  <!-- ================= GAME 3 ================= -->
+  <section id="g3" class="screen">
+    <div class="topbar">
+      <button class="back" onclick="goHome()">← Menu</button>
+      <span class="progress" id="g3prog"></span>
+      <span class="scorepill" id="g3score">brief 1/4</span>
+    </div>
+    <div id="g3body"></div>
+  </section>
+
+  <!-- ================= GAME 4 ================= -->
+  <section id="g4" class="screen">
+    <div class="topbar">
+      <button class="back" onclick="goHome()">← Menu</button>
+      <span class="progress" id="g4prog"></span>
+      <span class="scorepill" id="g4score">0 decisions moved</span>
+    </div>
+    <div id="g4body"></div>
+  </section>
+
+</div>
+
+<script>
+/* ---------------- navigation ---------------- */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function goHome(){ show('home'); }
+function startGame(id){
+  if(id==='g1') initG1();
+  else if(id==='g2') initG2();
+  else if(id==='g3') initG3();
+  else if(id==='g4') initG4();
+  show(id);
+}
+
+/* =========================================================
+   GAME 1 — Same Sample, Different Verdict
+   ========================================================= */
+const G1 = [
+  {
+    name:"Sample A — Closed monthly revenue",
+    body:"Month-end revenue, fully closed. Every line audited and reconciled. 40 tabs of detail, every slice and dice. Books close 5 days after month-end.",
+    cases:[
+      { q:"An auditor signing off the year-end accounts.", truth:"high",
+        why:"Accuracy, full provenance, every caveat preserved — this is exactly what an audit lives on. High quality, here." },
+      { q:"A CEO deciding *this week* whether to freeze hiring as revenue dips.", truth:"low",
+        why:"The number is perfect but five days late. For real-time execution, a slow-but-accurate close is low quality — what's high-quality for an auditor is low-quality for the decision in the room." },
+      { q:"A board that wants a one-line read on the quarter.", truth:"low",
+        why:"40 tabs of VLOOKUPs is noise to a board. The very detail that makes it audit-grade makes it useless for the TLDR. Same data, opposite verdict." },
+    ],
+    flip:"You just graded the <strong>identical sample</strong> high for the auditor and low for the CEO and board. The data never changed — the <strong>use case</strong> did."
+  },
+  {
+    name:"Sample B — Current-customer snapshot",
+    body:"A clean snapshot of every current customer: contract value, segment, renewal date. Accurate as of today.",
+    cases:[
+      { q:"This quarter's revenue report.", truth:"high",
+        why:"A faithful mirror of who you have right now — precisely what reporting needs. High quality." },
+      { q:"Forecasting next year's *expansion* revenue.", truth:"low",
+        why:"Today's customers may not represent tomorrow's pool. A perfect snapshot of the present can be a poor sample of the future — low quality for forecasting." },
+    ],
+    flip:"Coverage of <strong>now</strong> ≠ coverage of <strong>next</strong>. Representativeness is judged against the world you're modelling, not the world you have."
+  },
+  {
+    name:"Sample C — Marketplace revenue (gross)",
+    body:"Marketplace revenue booked as GROSS — the full transaction value flows through your books, not just your cut.",
+    cases:[
+      { q:"You set the price, carry the service risk, and add real value as the seller.", truth:"high",
+        why:"Gross reflects your genuine economic role. Booking it this way is the honest, high-quality choice." },
+      { q:"You're a pure matchmaker taking a small fee.", truth:"low",
+        why:"Then gross wildly overstates you — net is the truthful number. Reasonable auditors differ on this, which is the whole point: there's no innate 'right' here." },
+    ],
+    flip:"Same booking convention, two economic realities. Whether gross is high quality depends on <strong>what you actually are</strong> — not on the field itself."
+  },
+  {
+    name:"Sample D — Finance's granular cut",
+    body:"Finance's revenue cut: granular to the line, every caveat noted, every nuance and exception preserved.",
+    cases:[
+      { q:"The finance team closing the books.", truth:"high",
+        why:"Detail and nuance are the job. For finance, this is gold." },
+      { q:"A CMO trying to attribute revenue to marketing campaigns.", truth:"low",
+        why:"There's no attribution dimension anywhere in it. The data answers finance's questions, not marketing's — informational fit fails. Low quality for this purpose." },
+    ],
+    flip:"Relevance is a relationship, not a property. The detail finance prizes is the detail that <strong>buries</strong> the CMO."
+  },
+];
+
+let g1 = {s:0, c:0, correct:0, total:0, answered:false};
+
+function initG1(){
+  g1 = {s:0, c:0, correct:0, total:0, answered:false};
+  renderG1();
+}
+function g1Total(){ return G1.reduce((n,s)=>n+s.cases.length,0); }
+
+function renderG1(){
+  const sample = G1[g1.s];
+  const kase = sample.cases[g1.c];
+  document.getElementById('g1prog').textContent =
+    `Sample ${g1.s+1}/${G1.length} · use case ${g1.c+1}/${sample.cases.length}`;
+  document.getElementById('g1score').textContent = `${g1.correct} read correctly`;
+
+  let html = `
+    <div class="stage-title">Same Sample, Different Verdict</div>
+    <div class="stage-sub">Grade the sample <em>for the job in front of you</em> — not in the abstract.</div>
+    <div class="sample">
+      <span class="tab">Sample</span>
+      <div class="sname">${sample.name}</div>
+      <div class="sbody">${sample.body}</div>
+    </div>
+    <div class="usecase">
+      <div class="label">The job</div>
+      <div class="q">${kase.q}</div>
+    </div>
+    <div class="choices">
+      <button class="choice high" id="g1high" onclick="g1Answer('high')">High quality<span class="ck">fit for this job</span></button>
+      <button class="choice low" id="g1low" onclick="g1Answer('low')">Low quality<span class="ck">not fit for this job</span></button>
+    </div>
+    <div class="reveal" id="g1reveal"></div>
+    <div class="flip" id="g1flip" style="display:none"></div>
+    <button class="next" id="g1next" onclick="g1Next()">Continue →</button>
+  `;
+  document.getElementById('g1body').innerHTML = html;
+  g1.answered = false;
+}
+
+function g1Answer(pick){
+  if(g1.answered) return;
+  g1.answered = true; g1.total++;
+  const kase = G1[g1.s].cases[g1.c];
+  const right = pick===kase.truth;
+  if(right) g1.correct++;
+  document.getElementById('g1score').textContent = `${g1.correct} read correctly`;
+
+  document.getElementById('g1high').disabled = true;
+  document.getElementById('g1low').disabled = true;
+  document.getElementById('g1'+pick).classList.add('picked');
+  document.getElementById('g1'+kase.truth).classList.add('truth');
+
+  const r = document.getElementById('g1reveal');
+  r.innerHTML = `
+    <div class="vhead">
+      <span class="badge ${right?'hit':'miss'}">${right?'Good read':'Re-read'}</span>
+      <span class="verdict">Verdict: ${kase.truth==='high'?'High quality here':'Low quality here'}</span>
+    </div>
+    <div class="why">${kase.why}</div>`;
+  r.classList.add('show');
+
+  const lastCase = g1.c === G1[g1.s].cases.length-1;
+  if(lastCase){
+    const f = document.getElementById('g1flip');
+    f.innerHTML = `<div class="ft">The point</div><p>${G1[g1.s].flip}</p>`;
+    f.style.display = 'block';
+  }
+  const next = document.getElementById('g1next');
+  const lastSample = g1.s === G1.length-1;
+  next.textContent = (lastCase && lastSample) ? 'See your assay →' : 'Continue →';
+  next.classList.add('show');
+}
+
+function g1Next(){
+  if(g1.c < G1[g1.s].cases.length-1){ g1.c++; renderG1(); return; }
+  if(g1.s < G1.length-1){ g1.s++; g1.c=0; renderG1(); return; }
+  g1End();
+}
+
+function g1End(){
+  document.getElementById('g1prog').textContent = 'Complete';
+  document.getElementById('g1body').innerHTML = `
+    <div class="endcard">
+      <div class="bigscore">${g1.correct}<span>/${g1Total()}</span></div>
+      <div class="stage-sub" style="margin-top:8px">use cases read correctly</div>
+      <div class="takeaway">
+        <div class="tk">What you just demonstrated</div>
+        <p>You handed the <em>same</em> sample contradictory grades — high for one job, low for the next — and you were right to. That contradiction isn't a mistake in the data. It's the definition of quality.</p>
+        <p>“Data quality is that which increases data value,” and value is a function of use. So quality can only ever be assessed <em>with reference to what you're doing with the data.</em> There is no context-free score.</p>
+      </div>
+      <div class="btnrow">
+        <button class="ghost" onclick="initG1()">Play again</button>
+        <button class="ghost" onclick="startGame('g2')">Try Climb the Ladder →</button>
+        <button class="ghost" onclick="goHome()">Menu</button>
+      </div>
+    </div>`;
+}
+
+/* =========================================================
+   GAME 2 — Climb the Ladder
+   ========================================================= */
+const RUNGS = [
+  {key:"granular",  n:"01", name:"Granular",            sub:"the single record"},
+  {key:"aggregate", n:"02", name:"Aggregate",           sub:"the corpus"},
+  {key:"fitness",   n:"03", name:"Fitness-for-purpose", sub:"data meets use case"},
+  {key:"outcome",   n:"04", name:"Business outcome",    sub:"did it pay off"},
+];
+
+const G2_ROUND1 = [
+  { v:"One revenue record misread the contract — a recurring fee got booked as a one-off.",
+    a:"granular",
+    why:"You can catch this from the single record alone, without looking at any other. Accuracy of one unit lives on the granular rung." },
+  { v:"Halfway through the history the revenue definition quietly changed. A few months are missing; a couple are double-counted.",
+    a:"aggregate",
+    why:"No single record reveals this — it only emerges across the whole corpus. Consistency, dedup and drift are aggregate-level attributes." },
+  { v:"The numbers are flawless, but the books close five days late — too slow for the decision the CEO has to make today.",
+    a:"fitness",
+    why:"Nothing is wrong with the data; it just can't be used effectively for this job. Timing is operational fitness-for-purpose." },
+  { v:"Every record is accurate, but you only captured enterprise accounts — your entire SMB segment is missing.",
+    a:"aggregate",
+    why:"Each record is fine; the corpus isn't representative. Coverage and balance are aggregate attributes." },
+  { v:"The new revenue data drove a bonus formula the sales team promptly gamed — pulling deals forward and torching margins.",
+    a:"outcome",
+    why:"The data was high quality at every lower rung. It simply didn't deliver value. That's the business-outcome rung — and it's not about the data at all." },
+  { v:"The dataset is licensed for internal analytics only, but the team wants to ship a paid product built on it.",
+    a:"fitness",
+    why:"The data may be perfect and complete — but you can't use it this way. Licensing is operational fitness-for-purpose." },
+];
+
+const G2_ROUND2 = [
+  { v:"“We scored the data against 127 quality dimensions. The records are pristine. The business hasn't moved an inch.”",
+    a:"launch", name:"Failure to launch",
+    why:"Stuck on the lower, legible rungs — immaculate hygiene, zero business value. Common precisely because lower rungs are tangible and easy to measure." },
+  { v:"“We skipped provenance and timeliness and shipped straight for results. Worked for a quarter, then quietly fell apart.”",
+    a:"ground", name:"Failure to ground",
+    why:"Jumped to business value with no foundation. Sometimes works with a tight feedback loop — but usually isn't sustainable. Foundations matter." },
+  { v:"“We've trusted this vendor for years of clean results, so we check their feeds far less than we'd check our own.”",
+    a:"borrow", name:"Provenance as proof",
+    why:"Borrowing quality from an unimpeachable source — the maybe-okay shortcut. Just remember the trust is endogenous: it lasts exactly as long as the data keeps working." },
+];
+
+const R2_OPTS = [
+  {key:"launch", name:"Failure to launch", sub:"stuck low, no value"},
+  {key:"ground", name:"Failure to ground", sub:"value with no base"},
+  {key:"borrow", name:"Provenance as proof", sub:"borrow trust"},
+];
+
+let g2 = {round:1, i:0, correct:0, total:0, answered:false};
+
+function initG2(){
+  g2 = {round:1, i:0, correct:0, total:0, answered:false};
+  renderG2R1();
+}
+function g2Total(){ return G2_ROUND1.length + G2_ROUND2.length; }
+
+function renderG2R1(){
+  const item = G2_ROUND1[g2.i];
+  document.getElementById('g2prog').textContent = `Round 1 · which rung · ${g2.i+1}/${G2_ROUND1.length}`;
+  document.getElementById('g2score').textContent = `${g2.correct} correct`;
+
+  const rungsHtml = RUNGS.map(r=>`
+    <button class="rung" id="r-${r.key}" onclick="g2AnswerR1('${r.key}')">
+      <span class="rn">${r.n}</span>
+      <div class="rname">${r.name}</div>
+    </button>`).join('');
+
+  document.getElementById('g2body').innerHTML = `
+    <div class="stage-title">Climb the Ladder</div>
+    <div class="stage-sub">Read the symptom. Which rung does the problem actually live on?</div>
+    <div class="hint">Lower rungs = the data itself · higher rungs = what it's for. Order matters: each needs the ones below.</div>
+    <div class="g2grid">
+      <div class="ladder">${rungsHtml}</div>
+      <div>
+        <div class="vignette"><div class="vk">Symptom</div>${item.v}</div>
+        <div class="reveal" id="g2reveal"></div>
+        <button class="next" id="g2next" onclick="g2Next()">Continue →</button>
+      </div>
+    </div>`;
+  g2.answered = false;
+}
+
+function g2AnswerR1(pick){
+  if(g2.answered) return;
+  g2.answered = true; g2.total++;
+  const item = G2_ROUND1[g2.i];
+  const right = pick===item.a;
+  if(right) g2.correct++;
+  document.getElementById('g2score').textContent = `${g2.correct} correct`;
+
+  RUNGS.forEach(r=>{ document.getElementById('r-'+r.key).disabled = true; });
+  document.getElementById('r-'+item.a).classList.add('correct');
+  if(!right) document.getElementById('r-'+pick).classList.add('wrong');
+
+  const rname = RUNGS.find(r=>r.key===item.a).name;
+  const r = document.getElementById('g2reveal');
+  r.innerHTML = `
+    <div class="vhead">
+      <span class="badge ${right?'hit':'miss'}">${right?'Correct':'Not quite'}</span>
+      <span class="verdict">${rname}</span>
+    </div>
+    <div class="why">${item.why}</div>`;
+  r.classList.add('show');
+  document.getElementById('g2next').classList.add('show');
+}
+
+function renderG2R2(){
+  const item = G2_ROUND2[g2.i];
+  document.getElementById('g2prog').textContent = `Round 2 · name the trap · ${g2.i+1}/${G2_ROUND2.length}`;
+  document.getElementById('g2score').textContent = `${g2.correct} correct`;
+
+  const opts = R2_OPTS.map(o=>`
+    <button class="rung" id="t-${o.key}" onclick="g2AnswerR2('${o.key}')">
+      <div class="rname">${o.name}</div>
+      <span class="rn">${o.sub}</span>
+    </button>`).join('');
+
+  document.getElementById('g2body').innerHTML = `
+    <div class="stage-title">Skipping rungs</div>
+    <div class="stage-sub">Good hygiene means doing every rung. These are the three ways teams cheat. Name each one.</div>
+    <div class="g2grid">
+      <div class="ladder">${opts}</div>
+      <div>
+        <div class="vignette"><div class="vk">Overheard</div>${item.v}</div>
+        <div class="reveal" id="g2reveal"></div>
+        <button class="next" id="g2next" onclick="g2Next()">Continue →</button>
+      </div>
+    </div>`;
+  g2.answered = false;
+}
+
+function g2AnswerR2(pick){
+  if(g2.answered) return;
+  g2.answered = true; g2.total++;
+  const item = G2_ROUND2[g2.i];
+  const right = pick===item.a;
+  if(right) g2.correct++;
+  document.getElementById('g2score').textContent = `${g2.correct} correct`;
+
+  R2_OPTS.forEach(o=>{ document.getElementById('t-'+o.key).disabled = true; });
+  document.getElementById('t-'+item.a).classList.add('correct');
+  if(!right) document.getElementById('t-'+pick).classList.add('wrong');
+
+  const r = document.getElementById('g2reveal');
+  r.innerHTML = `
+    <div class="vhead">
+      <span class="badge ${right?'hit':'miss'}">${right?'Correct':'Not quite'}</span>
+      <span class="verdict">${item.name}</span>
+    </div>
+    <div class="why">${item.why}</div>`;
+  r.classList.add('show');
+  document.getElementById('g2next').classList.add('show');
+}
+
+function g2Next(){
+  if(g2.round===1){
+    if(g2.i < G2_ROUND1.length-1){ g2.i++; renderG2R1(); return; }
+    g2.round=2; g2.i=0; renderG2R2(); return;
+  } else {
+    if(g2.i < G2_ROUND2.length-1){ g2.i++; renderG2R2(); return; }
+    g2End();
+  }
+}
+
+function g2End(){
+  document.getElementById('g2prog').textContent = 'Complete';
+  document.getElementById('g2body').innerHTML = `
+    <div class="endcard">
+      <div class="bigscore">${g2.correct}<span>/${g2Total()}</span></div>
+      <div class="stage-sub" style="margin-top:8px">symptoms placed correctly</div>
+      <div class="takeaway">
+        <div class="tk">What the ladder buys you</div>
+        <p>Quality is a ladder: the lower rungs <em>enable</em> the higher ones; the higher rungs <em>justify</em> the lower ones. You need both, and you can't skip steps.</p>
+        <p>It also dissolves most arguments. When a data engineer and a CEO disagree about quality, they're usually standing on different rungs — one reaching for a granular fix, the other for a strategy. Name the rung first, and the dispute often disappears.</p>
+      </div>
+      <div class="btnrow">
+        <button class="ghost" onclick="initG2()">Play again</button>
+        <button class="ghost" onclick="startGame('g1')">Try Same Sample →</button>
+        <button class="ghost" onclick="goHome()">Menu</button>
+      </div>
+    </div>`;
+}
+/* =========================================================
+   GAME 3 — The Scrutiny Budget
+   ========================================================= */
+const BUDGET = 10;
+const RUNG_META = [
+  {key:"granular",  name:"Granular checks",        sub:"the single record"},
+  {key:"aggregate", name:"Aggregate checks",       sub:"the corpus"},
+  {key:"fitness",   name:"Fitness work",           sub:"data meets use case"},
+  {key:"outcome",   name:"Outcome instrumentation",sub:"did it pay off"},
+];
+
+const G3 = [
+  {
+    dataset:"A pricing feed from your market-data vendor — same schema, same delivery, for six years.",
+    useCase:"Daily mark-to-market on a liquid trading book.",
+    source:"Tier-1 vendor. Six years of clean, reconciled feeds. Never a material break.",
+    decision:"Reversible, fast feedback — a bad mark shows up the same day.",
+    ideal:[1,2,4,3],
+    fb:[
+      {over:"You re-audited a feed that's earned six years of trust. That scrutiny was borrowable — provenance is proof here, so spend it elsewhere.",
+       under:""},
+      {over:"Heavy corpus checks on a stable, trusted feed are low-yield — the source already carries this.",
+       under:"A light drift watch is still worth it even on a trusted feed; you went a touch too lean."},
+      {over:"Fitness matters most here, so over-spending isn't the worst sin — but you've left nothing for the rest.",
+       under:"The live question is timeliness and relevance for intraday marks. Starving fitness is the real miss on a trusted feed."},
+      {over:"Instrumenting outcomes is useful, but you've over-rotated; some of this belonged on fitness.",
+       under:"Did the marks actually drive good calls? With fast feedback that's cheap signal — you under-spent it."},
+    ],
+    praise:"You leaned on the source's track record and put your days into fitness and outcome — exactly what a trusted feed earns you.",
+    lesson:"When the source is unimpeachable, granular and aggregate scrutiny is <b>borrowable</b>. Spend your budget where trust can't reach: is it timely, and did it work?"
+  },
+  {
+    dataset:"A new alt-data vendor's foot-traffic panel for retail sites.",
+    useCase:"A go / no-go on a £40m, multi-year property acquisition.",
+    source:"First engagement. No track record with you. Methodology partly opaque.",
+    decision:"Irreversible, slow feedback — you won't know if it was right for years.",
+    ideal:[3,4,2,1],
+    fb:[
+      {over:"Unit accuracy matters with an unproven vendor — though you may have crowded out the coverage work that matters more.",
+       under:"With an opaque new source you can't take individual observations on faith. You under-checked the units."},
+      {over:"Coverage and representativeness are critical here, so the emphasis is right — just don't starve unit-level sanity.",
+       under:"Does the panel actually mirror your sites? On an irreversible bet that's the question — and you under-funded it."},
+      {over:"Some fitness work is right, but you've over-spent on a question secondary to 'is the data even real and representative?'",
+       under:"A little fitness work is worth it, but it isn't the main event here."},
+      {over:"Outcome instrumentation is near-useless on a one-shot, irreversible call — you can't iterate your way out. Those days were wasted.",
+       under:""},
+    ],
+    praise:"You funded the foundations — unit accuracy and coverage — and didn't waste days instrumenting a bet you can't iterate on. Well grounded.",
+    lesson:"No borrowed trust + an irreversible decision means <b>ground it</b>. Pour scrutiny into foundations, because you get no second try and nothing to instrument."
+  },
+  {
+    dataset:"Your customer-health dataset — 15 dimensions, already heavily QA'd by data engineering.",
+    useCase:"Pick which accounts the CS team should fight to save this quarter.",
+    source:"Internal. Cleaned and validated to within an inch of its life.",
+    decision:"Reversible, fast feedback — you'll see churn outcomes inside the quarter.",
+    ideal:[1,2,3,4],
+    fb:[
+      {over:"The data's already been QA'd to death. More unit checking is the classic <b>failure to launch</b> — pristine records, no decision moved.",
+       under:""},
+      {over:"A little corpus check is fine, but you're polishing already-clean data instead of acting on it.",
+       under:""},
+      {over:"Fitness matters — but you've over-rotated and left the outcome loop unfunded.",
+       under:"Does this data actually answer 'who's about to churn'? Worth confirming — you went light."},
+      {over:"Outcome-heavy is right with fast feedback — though you've left nothing to confirm fitness.",
+       under:"This is the whole game: did saving the flagged accounts reduce churn? Fast feedback makes that cheap — you under-spent it badly."},
+    ],
+    praise:"You resisted re-polishing clean data and funded the outcome loop instead. With fast feedback, that's where the value is.",
+    lesson:"Over-polishing already-clean data is <b>failure to launch</b>. Solid foundations plus fast feedback means push up the ladder — instrument the data → action → result path."
+  },
+  {
+    dataset:"Month-end revenue books — accurate to the penny, but they close five days after month-end.",
+    useCase:"Feed a near-real-time CEO dashboard for in-month course correction.",
+    source:"Internal finance. Trusted and accurate — just slow.",
+    decision:"Reversible, fast feedback.",
+    ideal:[1,1,5,3],
+    fb:[
+      {over:"You spent days re-checking accuracy that was never in doubt. The numbers are right — that's not the problem.",
+       under:""},
+      {over:"The corpus is fine. More corpus work solves a problem you don't have.",
+       under:""},
+      {over:"Fitness is the binding constraint, so the emphasis is right — just don't zero out the outcome check.",
+       under:"The entire problem is the five-day lag — a pure timing mismatch. Under-funding fitness ignores the actual constraint."},
+      {over:"Some outcome work is good; you've slightly over-rotated past the fitness fix that matters most.",
+       under:"Once timeliness is fixed, did the dashboard change in-month decisions? Worth instrumenting — you went light."},
+    ],
+    praise:"You spotted that accuracy wasn't the problem — timing was — and put your budget on fitness. That's reading the binding constraint correctly.",
+    lesson:"Accurate data, wrong tempo. The constraint is <b>fitness</b> (timeliness), not correctness — so spending on granular accuracy solves a problem you don't have. Find the binding rung and spend there."
+  },
+];
+
+let g3 = {i:0, alloc:[0,0,0,0], committed:false, scoreSum:0};
+
+function initG3(){
+  g3 = {i:0, alloc:[0,0,0,0], committed:false, scoreSum:0};
+  renderG3();
+}
+function g3Spent(){ return g3.alloc.reduce((a,b)=>a+b,0); }
+function g3Remaining(){ return BUDGET - g3Spent(); }
+
+function renderG3(){
+  const b = G3[g3.i];
+  g3.alloc = [0,0,0,0]; g3.committed = false;
+  document.getElementById('g3prog').textContent = `Brief ${g3.i+1} of ${G3.length} · allocate ${BUDGET} analyst-days`;
+  document.getElementById('g3score').textContent = `brief ${g3.i+1}/${G3.length}`;
+
+  const rows = RUNG_META.map((r,idx)=>`
+    <div class="arow">
+      <div class="ainfo">
+        <div class="an">${r.name}</div>
+        <div class="as">${r.sub}</div>
+        <div class="gauge"><span id="g3gauge-${idx}" style="width:0%"></span></div>
+      </div>
+      <div class="actl">
+        <button class="stp" id="g3minus-${idx}" onclick="g3Dec(${idx})" aria-label="Less ${r.name}" disabled>−</button>
+        <span class="aval" id="g3val-${idx}">0</span>
+        <button class="stp" id="g3plus-${idx}" onclick="g3Inc(${idx})" aria-label="More ${r.name}">+</button>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('g3body').innerHTML = `
+    <div class="stage-title">The Scrutiny Budget</div>
+    <div class="stage-sub">You have ${BUDGET} analyst-days. Split them across the four rungs. The source and the decision should move where you spend.</div>
+    <div class="brief">
+      <div class="row"><div class="rlab">Dataset</div><div class="rval">${b.dataset}</div></div>
+      <div class="row"><div class="rlab">Use case</div><div class="rval">${b.useCase}</div></div>
+      <div class="row"><div class="rlab">Source</div><div class="rval"><span class="src">${b.source}</span></div></div>
+      <div class="row"><div class="rlab">Decision</div><div class="rval">${b.decision}</div></div>
+    </div>
+    <div class="budgetbar">
+      <span class="blab">Days remaining</span>
+      <span class="bval" id="g3remain">${BUDGET}</span>
+    </div>
+    <div class="alloc">${rows}</div>
+    <button class="commit" id="g3commit" onclick="g3Commit()" disabled>Allocate all ${BUDGET} days to commit</button>
+    <div id="g3reveal"></div>`;
+  g3Sync();
+}
+
+function g3Inc(idx){ if(g3.committed) return; if(g3Remaining()>0){ g3.alloc[idx]++; g3Sync(); } }
+function g3Dec(idx){ if(g3.committed) return; if(g3.alloc[idx]>0){ g3.alloc[idx]--; g3Sync(); } }
+
+function g3Sync(){
+  const rem = g3Remaining();
+  const remEl = document.getElementById('g3remain');
+  remEl.textContent = rem;
+  remEl.className = 'bval' + (rem===0?' zero':'');
+  RUNG_META.forEach((r,idx)=>{
+    document.getElementById('g3val-'+idx).textContent = g3.alloc[idx];
+    document.getElementById('g3gauge-'+idx).style.width = (g3.alloc[idx]/BUDGET*100)+'%';
+    document.getElementById('g3minus-'+idx).disabled = g3.committed || g3.alloc[idx]===0;
+    document.getElementById('g3plus-'+idx).disabled  = g3.committed || rem===0;
+  });
+  const c = document.getElementById('g3commit');
+  c.disabled = g3.committed || rem!==0;
+  c.textContent = rem===0 ? 'Commit allocation' : `Allocate all ${BUDGET} days to commit (${rem} left)`;
+}
+
+function g3Commit(){
+  if(g3.committed || g3Remaining()!==0) return;
+  g3.committed = true;
+  const b = G3[g3.i];
+
+  // score: 100 minus 5 per day of total absolute deviation from a defensible split
+  let absDiff = 0;
+  const diffs = b.ideal.map((ideal,idx)=>{ const d = g3.alloc[idx]-ideal; absDiff += Math.abs(d); return d; });
+  const score = Math.max(0, 100 - absDiff*5);
+  g3.scoreSum += score;
+
+  // pick the most salient mis-spends (|diff| >= 2)
+  const notes = [];
+  diffs.forEach((d,idx)=>{
+    if(d>=2 && b.fb[idx].over) notes.push({mag:d, bad:true, txt:b.fb[idx].over});
+    else if(d<=-2 && b.fb[idx].under) notes.push({mag:-d, bad:true, txt:b.fb[idx].under});
+  });
+  notes.sort((x,y)=>y.mag-x.mag);
+  const shown = notes.slice(0,2);
+  if(shown.length===0) shown.push({good:true, txt:b.praise});
+
+  let band, bandClass;
+  if(score>=80){ band="Sharp allocation"; bandClass="hit"; }
+  else if(score>=55){ band="Defensible"; bandClass="hit"; }
+  else if(score>=35){ band="Loose"; bandClass="miss"; }
+  else { band="Misallocated"; bandClass="miss"; }
+
+  const cmp = RUNG_META.map((r,idx)=>`
+    <div class="cmprow">
+      <div class="cl"><span class="nm">${r.name}</span><span class="nums">you ${g3.alloc[idx]} · ref ${b.ideal[idx]}</span></div>
+      <div class="track"><div style="height:100%;width:${g3.alloc[idx]/BUDGET*100}%;background:var(--text);opacity:.5;border-radius:99px"></div></div>
+      <div class="track" style="margin-top:4px"><div style="height:100%;width:${b.ideal[idx]/BUDGET*100}%;background:var(--brass);border-radius:99px"></div></div>
+    </div>`).join('');
+
+  const noteHtml = shown.map(n=>`<div class="note ${n.good?'good':'bad'}">${n.txt}</div>`).join('');
+
+  const last = g3.i===G3.length-1;
+  document.getElementById('g3reveal').innerHTML = `
+    <div class="reveal show" style="margin-top:18px">
+      <div class="vhead">
+        <span class="badge ${bandClass}">${band}</span>
+        <span class="verdict">${score}/100</span>
+      </div>
+      <div class="why" style="margin-bottom:14px">Grey is where you spent. Brass is one defensible split — there's no single right answer, but the gap is the lesson.</div>
+      <div class="cmp">${cmp}</div>
+      ${noteHtml}
+      <div class="note" style="border-top:1px solid var(--line)"><b style="color:var(--brass)">The lesson · </b>${b.lesson}</div>
+    </div>
+    <button class="next show" id="g3next" onclick="g3Next()">${last?'See your allocation record →':'Next brief →'}</button>`;
+  document.getElementById('g3reveal').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function g3Next(){
+  if(g3.i < G3.length-1){ g3.i++; renderG3(); window.scrollTo({top:0,behavior:'instant'}); return; }
+  g3End();
+}
+
+function g3End(){
+  const avg = Math.round(g3.scoreSum / G3.length);
+  document.getElementById('g3prog').textContent = 'Complete';
+  document.getElementById('g3score').textContent = 'done';
+  document.getElementById('g3body').innerHTML = `
+    <div class="endcard">
+      <div class="bigscore">${avg}<span>/100</span></div>
+      <div class="stage-sub" style="margin-top:8px">average allocation across four briefs</div>
+      <div class="takeaway">
+        <div class="tk">The skill you just practised</div>
+        <p>Good hygiene means doing every rung — but you never have the budget to max all four. So the real question isn't "is this rung covered?" It's "<em>where does the scrutiny go?</em>"</p>
+        <p>Two dials moved your answer every time: how much trust the <em>source</em> had already earned (borrow it — that's provenance as proof), and how <em>reversible</em> the decision was (irreversible bets demand grounded foundations; fast-feedback ones reward instrumenting the outcome). Spend against the constraint, not evenly.</p>
+      </div>
+      <div class="btnrow">
+        <button class="ghost" onclick="initG3()">Play again</button>
+        <button class="ghost" onclick="startGame('g1')">Back to Game 1 →</button>
+        <button class="ghost" onclick="goHome()">Menu</button>
+      </div>
+    </div>`;
+}
+/* =========================================================
+   GAME 4 — The Conversation
+   How finance turns a number into a decision.
+   After Paul Stansik, "How CFOs Can Help Sales" (with CJ Gustafson).
+   ========================================================= */
+const G4 = [
+  {
+    tag:"Budget season",
+    brief:"It's September. The board wants next year's plan. Sales hands you a single top-line: £40m, up 25%. The CEO is happy to write it down and move on.",
+    q:"How does finance make this budget actually useful?",
+    moves:[
+      { l:"Lock the single number", d:"Write down £40m. It's defensible to the board and aggressive enough to keep them happy.",
+        v:"weak", c:"Defensible on paper. But when Q3 comes in light, you can't tell soft new-logo from weak expansion from one region missing. You end up diagnosing the miss after it happens — slowly." },
+      { l:"Make the model more precise", d:"Build out more line items and tabs so the number is backed by a detailed model.",
+        v:"trap", c:"Precision isn't diagnosability. A thousand tabs around one top-line still can't tell you which part of the business is responsible when you miss. That's finance mistaking reporting for help." },
+      { l:"Segment before you set the number", d:"Before locking anything, decide how you'll break the business apart — new logo vs expansion, by region — and name who owns each piece.",
+        v:"best", c:"Now the plan answers 'what has to be true, and who's responsible?' When a number moves, you know exactly where to look. You've turned a board document into an operating plan." },
+      { l:"Push the number higher", d:"Negotiate sales up to £45m to give the board more upside to look at.",
+        v:"weak", c:"A bigger number you still can't diagnose. Aggression without structure just makes the eventual miss harder to read." },
+    ],
+    principle:"Segment the business <b>before</b> you build the number. One top-line figure can't be diagnosed; an owned, segmented plan can."
+  },
+  {
+    tag:"The metric that won't land",
+    brief:"You've put net revenue retention front and centre for two quarters. Your sales leader can recite the target and agrees it matters. His actual decisions — who he hires, where he puts coverage — haven't changed at all.",
+    q:"He knows the metric. How do you get him to understand it?",
+    moves:[
+      { l:"Ship a cleaner dashboard", d:"Rebuild the NRR view so it's sharper, prettier, easier to read.",
+        v:"trap", c:"A nicer version of a number he already knows. Knowing a metric and understanding it are different things — and a cleaner dashboard doesn't cross that gap." },
+      { l:"Walk the pieces, tie it to this week", d:"Sit down and trace what actually drives expansion and contraction, what improving churn does, what hiring ahead of demand does to the P&L — then connect it to the coverage call he's making this week.",
+        v:"best", c:"Same metric, different conversation. Now he connects his own hiring and coverage decisions back to the number. It became useful the moment someone made it understandable to him." },
+      { l:"Restate the target, firmly", d:"Make NRR a standing agenda item and repeat the goal in every QBR.",
+        v:"weak", c:"He could already repeat it back. Saying it louder doesn't tell him what moves it or what to do differently on Monday." },
+      { l:"Escalate to the CEO", d:"Flag in the leadership meeting that sales isn't moving NRR.",
+        v:"weak", c:"You spent your credibility instead of building his understanding. The number still isn't changing his decisions — and now the relationship is worse." },
+    ],
+    principle:"Don't hand over a cleaner number — show what moves it and how this week's decision shows up in the P&L. <b>Data is only as good as the conversation it creates.</b>"
+  },
+  {
+    tag:"Where to spend RevOps capital",
+    brief:"RevOps wants finance in everything: CRM field naming, dashboard layouts, a workflow turf war. Meanwhile, deals keep stalling at one question — 'what does this cost?' — because quoting is slow, discount rules are unwritten, and reps need approval for everything.",
+    q:"Where do you spend finance's limited RevOps capital?",
+    moves:[
+      { l:"Get into everything", d:"Join every CRM, workflow and dashboard debate so finance stays fully informed.",
+        v:"trap", c:"A potentially useful partnership turns annoying fast. Finance in every field debate is how you lose the standing to help where it actually counts." },
+      { l:"Stay out of RevOps", d:"It's the revenue team's job, not finance's. Leave them to it.",
+        v:"weak", c:"Except the RevOps mess shows up in your numbers — the strange end-of-quarter deals with big discounts and weak rationale. Sitting out doesn't make it disappear." },
+      { l:"Go deep on pricing & quoting", d:"Pick one spot: define what a rep can quote without asking, where they can negotiate, and write the discount rules down.",
+        v:"best", c:"You removed real friction from the deal. Reps respond faster with more certainty, cycles shorten, and finance sees fewer weird end-of-quarter scrambles. You made the business easier to buy from." },
+    ],
+    principle:"Pick a few high-leverage spots — pricing and quoting first. The aim isn't more control; it's making the business <b>easier to buy from</b>."
+  },
+];
+
+let g4 = {i:0, moved:0, answered:false, order:[]};
+
+function initG4(){
+  g4 = {i:0, moved:0, answered:false, order:[]};
+  renderG4Intro();
+}
+
+function renderG4Intro(){
+  document.getElementById('g4prog').textContent = 'Before you start';
+  document.getElementById('g4score').textContent = '0 decisions moved';
+  document.getElementById('g4body').innerHTML = `
+    <div class="stage-title">The Conversation</div>
+    <div class="stage-sub">You're finance. Three times, sales hands you a number. Each time, the easy move is a better report. The useful move is a better decision.</div>
+    <div class="maximcard">
+      <div class="mk">The whole game, in one line</div>
+      <div class="mq">“Data is only as good as the conversation it creates.”</div>
+    </div>
+    <div class="note" style="border-top:none; padding-top:0">This is the top rung of the ladder from the other games — business-outcome quality — played from the finance seat. A number is only worth what the decision it changes is worth.</div>
+    <button class="next show" onclick="renderG4()" style="margin-top:8px">Start · scene 1 →</button>`;
+  window.scrollTo({top:0,behavior:'instant'});
+}
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function renderG4(){
+  const s = G4[g4.i];
+  g4.answered = false;
+  g4.order = shuffle(s.moves.map((_,idx)=>idx));
+  document.getElementById('g4prog').textContent = `Scene ${g4.i+1} of ${G4.length} · ${s.tag}`;
+  document.getElementById('g4score').textContent = `${g4.moved} decision${g4.moved===1?'':'s'} moved`;
+
+  const moves = g4.order.map(idx=>{
+    const m = s.moves[idx];
+    return `<button class="move" id="g4m-${idx}" onclick="g4Answer(${idx})">
+      <div class="ml">${m.l}</div><div class="md">${m.d}</div></button>`;
+  }).join('');
+
+  document.getElementById('g4body').innerHTML = `
+    <div class="stage-title">${s.tag}</div>
+    <div class="usecase" style="border-left-color:var(--brass); margin-bottom:18px">
+      <div class="label">The situation</div>
+      <div class="q">${s.brief}</div>
+    </div>
+    <div class="stage-sub" style="margin-bottom:14px">${s.q}</div>
+    <div class="movelist">${moves}</div>
+    <div class="reveal" id="g4reveal"></div>
+    <button class="next" id="g4next" onclick="g4Next()">Continue →</button>`;
+  window.scrollTo({top:0,behavior:'instant'});
+}
+
+function g4Answer(idx){
+  if(g4.answered) return;
+  g4.answered = true;
+  const s = G4[g4.i];
+  const chosen = s.moves[idx];
+  const right = chosen.v==='best';
+  if(right) g4.moved++;
+  document.getElementById('g4score').textContent = `${g4.moved} decision${g4.moved===1?'':'s'} moved`;
+
+  s.moves.forEach((m,j)=>{
+    const el = document.getElementById('g4m-'+j);
+    el.disabled = true;
+    if(m.v==='best') el.classList.add('best');
+    else el.classList.add('dim');
+  });
+  if(!right){ const c=document.getElementById('g4m-'+idx); c.classList.remove('dim'); c.classList.add('badpick'); }
+
+  const bestMove = s.moves.find(m=>m.v==='best');
+  const r = document.getElementById('g4reveal');
+  r.innerHTML = `
+    <div class="vhead">
+      <span class="badge ${right?'hit':'miss'}">${right?'Moved a decision':'Did not land'}</span>
+      <span class="verdict">${chosen.l}</span>
+    </div>
+    <div class="why">${chosen.c}</div>
+    ${right ? '' : `<div class="note" style="margin-top:10px"><b style="color:var(--jade)">The move that lands · </b>${bestMove.l}. ${bestMove.c}</div>`}
+    <div class="note"><b style="color:var(--brass)">The principle · </b>${s.principle}</div>`;
+  r.classList.add('show');
+
+  const next = document.getElementById('g4next');
+  next.textContent = g4.i===G4.length-1 ? 'See the pattern →' : 'Next scene →';
+  next.classList.add('show');
+}
+
+function g4Next(){
+  if(g4.i < G4.length-1){ g4.i++; renderG4(); return; }
+  g4End();
+}
+
+function g4End(){
+  document.getElementById('g4prog').textContent = 'Complete';
+  document.getElementById('g4body').innerHTML = `
+    <div class="endcard">
+      <div class="bigscore">${g4.moved}<span>/${G4.length}</span></div>
+      <div class="stage-sub" style="margin-top:8px">decisions you actually moved</div>
+      <div class="takeaway">
+        <div class="tk">Three scenes, one pattern</div>
+        <p>The win was never a bigger number, a cleaner dashboard, or a seat at every table. Each time, finance helped by turning data into a decision someone could act on — segment so a miss is diagnosable, explain so a metric changes behaviour, fix the one spot where deals stall.</p>
+        <p>That's the top rung of the quality ladder from the first three games, lived from the finance seat: granular accuracy and tidy corpora are table stakes, but the value only shows up when the data <em>changes what someone does</em>.</p>
+      </div>
+      <div class="maximcard">
+        <div class="mk">Worth keeping</div>
+        <div class="mq">“Data is only as good as the conversation it creates.”</div>
+      </div>
+      <div class="btnrow">
+        <button class="ghost" onclick="initG4()">Play again</button>
+        <button class="ghost" onclick="startGame('g1')">Back to Game 1 →</button>
+        <button class="ghost" onclick="goHome()">Menu</button>
+      </div>
+    </div>`;
+  window.scrollTo({top:0,behavior:'instant'});
+}
+</script>
+</body>
+</html>
